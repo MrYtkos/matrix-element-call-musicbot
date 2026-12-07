@@ -14,3 +14,23 @@ call_worker/node_modules/
 call_worker/.matrix-localstorage.json
 call_worker.log
 call_worker.log.*
+
+# IDE
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Code quality
+.ruff_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
