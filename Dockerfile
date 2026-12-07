@@ -20,7 +20,6 @@ RUN python3 -m venv /opt/venv
 COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r /app/requirements.txt \
-    && pip install --no-cache-dir -U yt-dlp
 
 COPY call_worker/package*.json /app/call_worker/
 RUN npm ci --prefix /app/call_worker --omit=dev
