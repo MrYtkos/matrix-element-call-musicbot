@@ -94,13 +94,17 @@ function shouldFallbackStickyJoin(mode, error) {
     return normalized.includes("unsupportedstickyeventsendpointerror") || normalized.includes("sticky events");
 }
 
-function joinRtcSessionWithMode(session, { userId, deviceId, memberId }, livekitTransport, membershipMode) {
-    session.joinRTCSession(
+function joinRtcSessionWithMode(
+    session,
+    { userId, deviceId, memberId },
+    livekitTransport,
+    membershipMode
+) {
+    session.join(
         { userId, deviceId, memberId },
         [livekitTransport],
-        livekitTransport,
         {
-            callIntent: "audio",
+            callIntent: "m.audio",
             unstableSendStickyEvents: useStickyMembershipEvents(membershipMode),
         },
     );
@@ -784,7 +788,7 @@ class CallWorker {
             this.livekitRoom = null;
         }
 
-        await this.rtcSession.leaveRoomSession(5_000);
+        await this.rtcSession.leave(5_000);
     }
 }
 
@@ -874,7 +878,7 @@ async function main() {
         logLine(notice);
 
         try {
-            await session.leaveRoomSession(5_000);
+            await session.leave(5_000);
         } catch {
             // best effort cleanup before retry
         }
