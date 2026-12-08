@@ -372,10 +372,6 @@ class TestAudioDownload:
             not in audio_queue.download_cache
         )
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="LRU may delete oversized audio before playback",
-    )
     async def test_oversized_download_preserved(
         self, audio_queue, mock_metadata, mock_download
     ):
@@ -388,3 +384,58 @@ class TestAudioDownload:
         assert success is True
         assert result["non_cacheable"] is True
         assert Path(result["file"]).exists()
+
+    async def test_oversized_file_deleted_after_playback(
+            self, audio_queue, mock_metadata, mock_download
+    ):
+        audio_queue.cache_max_bytes = 100
+
+        success, result = await audio_queue.download_audio(
+            "Test Track"
+        )
+
+        assert success is True
+
+        path = Path(result["file"])
+
+        assert path.exists()
+        assert result["non_cacheable"] is True
+
+        audio_queue.add_to_queue(
+            audio_file=result["file"],
+            title=result["title"],
+            duration=result["duration"],
+            source_url=result["source_url"],
+            non_cacheable=result["non_cacheable"],
+        )
+
+        track = audio_queue.get_next()
+
+        assert path.exists()
+
+        # Simulate playback completion.
+        audio_queue.get_next()
+
+        audio_queue.maybe_delete_track_file(
+            track,
+            trigger="after_playback",
+        )
+
+        assert not path.exists()
+
+    async def test_download_preserved_during_cache_eviction(
+            self, audio_queue, mock_metadata, mock_download
+    ):
+        audio_queue.cache_max_bytes = 17000
+
+        old_file = audio_queue.audio_dir / "old.wav"
+        old_file.write_bytes(b"\x00" * 5000)
+
+        success, result = await audio_queue.download_audio(
+            "Test Track"
+        )
+
+        assert success is True
+        assert Path(result["file"]).exists()
+        assert not old_file.exists()
+        assert result["non_cacheable"] is False

@@ -147,21 +147,29 @@ class AudioQueue:
         except Exception:
             pass
 
-    def _enforce_size_limit(self):
+    def _enforce_size_limit(
+            self,
+            *,
+            protected_files: Optional[set[str]] = None,
+    ):
         if self.cache_mode != "size_lru":
             return
+
         if self.cache_max_bytes <= 0:
             return
 
         files: list[tuple[Path, os.stat_result]] = []
         total_bytes = 0
+
         for path in self._iter_cache_audio_files():
             try:
                 stat = path.stat()
             except OSError:
                 continue
+
             if not path.is_file():
                 continue
+
             files.append((path, stat))
             total_bytes += int(stat.st_size)
 
@@ -169,13 +177,24 @@ class AudioQueue:
             return
 
         in_use = self._in_use_files()
-        candidates = sorted(files, key=lambda item: item[1].st_mtime)
+
+        if protected_files:
+            in_use.update(protected_files)
+
+        candidates = sorted(
+            files,
+            key=lambda item: item[1].st_mtime,
+        )
+
         for path, stat in candidates:
             if total_bytes <= self.cache_max_bytes:
                 break
+
             file_path = str(path)
+
             if file_path in in_use:
                 continue
+
             if self._delete_file(file_path):
                 total_bytes -= int(stat.st_size)
 
@@ -698,7 +717,9 @@ class AudioQueue:
                 self.download_cache[source_url] = {"file": final_output, "music_duration": music_duration}
 
             self._touch_file(final_output)
-            self._enforce_size_limit()
+            self._enforce_size_limit(
+                protected_files={final_output},
+            )
 
             if music_duration is not None:
                 logger.info(
